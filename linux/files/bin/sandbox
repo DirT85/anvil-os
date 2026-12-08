@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Throwaway container with the current folder mounted at /work. Gone when you exit.
+#   sandbox                  Arch
+#   sandbox ubuntu:24.04     any image
+#   sandbox node:22 npm test run a command
+img=${1:-docker.io/library/archlinux:latest}; shift || true
+[[ $# -eq 0 ]] && set -- bash
+exec podman run --rm -it -v "$PWD":/work:Z -w /work "$img" "$@"

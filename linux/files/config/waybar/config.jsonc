@@ -1,0 +1,22 @@
+{
+  "layer": "top",
+  "height": 26,
+  "modules-left": ["hyprland/workspaces"],
+  "modules-center": ["clock"],
+  "modules-right": ["memory", "cpu", "network", "pulseaudio", "battery"],
+  "clock": { "format": "{:%a %b %d  %H:%M}" },
+  "memory": { "interval": 5, "format": "RAM {used:0.1f}G" },
+  "cpu": { "interval": 5, "format": "CPU {usage}%" },
+  "network": {
+    "format-wifi": "{essid}",
+    "format-ethernet": "wired",
+    "format-disconnected": "offline",
+    "on-click": "foot -e impala"
+  },
+  "pulseaudio": {
+    "format": "VOL {volume}%",
+    "format-muted": "muted",
+    "on-click": "foot -e wiremix"
+  },
+  "battery": { "format": "BAT {capacity}%", "format-charging": "CHG {capacity}%" }
+}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Start the desktop (Hyprland). SUPER+SHIFT+ESC logs out back to this terminal and frees its RAM.
+#   gui              draw on the integrated GPU; NVIDIA stays powered down (best battery)
+#   gui --external   also drive outputs wired to NVIDIA (HDMI on most gaming laptops)
+if [[ -n ${WAYLAND_DISPLAY:-} ]]; then echo 'Already in the desktop.'; exit 0; fi
+
+if [[ -e /dev/dri/igpu ]]; then
+  devs=/dev/dri/igpu
+  [[ ${1:-} == --external && -e /dev/dri/dgpu ]] && devs+=:/dev/dri/dgpu
+  export AQ_DRM_DEVICES=$devs
+elif [[ -e /dev/dri/dgpu ]]; then
+  # No integrated GPU visible (MUX set to discrete): NVIDIA draws everything.
+  export LIBVA_DRIVER_NAME=nvidia __GLX_VENDOR_LIBRARY_NAME=nvidia NVD_BACKEND=direct
+fi
+
+mkdir -p ~/.cache
+start-hyprland >~/.cache/gui.log 2>&1
+
+# Back at the terminal: stop the helpers the desktop started so idle RAM drops back down.
+systemctl --user stop xdg-desktop-portal xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent 2>/dev/null
+pkill -u "$USER" -x waybar 2>/dev/null; pkill -u "$USER" -x mako 2>/dev/null
+echo 'Desktop closed.'

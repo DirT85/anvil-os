@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Anvil OS first-run setup. Safe to run again (it doubles as the updater).
+#   - joins Tailscale (with --accept-routes off; it breaks the LAN)
+#   - brings over from Windows: SSH key, Anvil settings + engine profiles, the models Anvil uses
+#   - installs Node 22 (mise), Anvil, its browser, LM Studio's headless engine (llmster)
+#   - adds `anvil` and `anvil-desktop`
+set -Eeuo pipefail
+DESKTOP=${ANVIL_DESKTOP:-dirt@100.66.198.125}
+ANVIL=$HOME/anvil
+step() { printf '\n\e[1;36m==> %s\e[0m\n' "$*"; }
+warn() { printf '\e[1;33m    %s\e[0m\n' "$*"; }
+[[ $EUID -ne 0 ]] || { echo 'Run as your user, not root.'; exit 1; }
+
+step 'Internet'
+until curl -fsI --max-time 6 https://github.com >/dev/null 2>&1; do
+  warn 'Offline. Pick a network in impala (q to quit it), then this continues.'; impala || true
+done
+
+step 'Tailscale'
+if ! tailscale status >/dev/null 2>&1; then
+  sudo tailscale up --accept-routes=false --operator="$USER"
+else
+  sudo tailscale set --accept-routes=false
+fi
+
+# --- From Windows (read-only) --------------------------------------------------
+WIN=/mnt/windows
+if ! mountpoint -q $WIN; then
+  sudo mkdir -p $WIN
+  for p in $(lsblk -lnpo NAME,FSTYPE | awk '$2=="ntfs"{print $1}'); do
+    sudo mount -t ntfs3 -o ro,uid="$UID" "$p" $WIN 2>/dev/null || continue
+    [[ -d $WIN/Users ]] && break
+    sudo umount $WIN
+  done
+fi
+WINHOME=""
+if mountpoint -q $WIN; then
+  WINHOME=$(find $WIN/Users -mindepth 1 -maxdepth 1 -type d -exec test -d '{}/.anvil' \; -print 2>/dev/null | head -1)
+fi
+if [[ -n $WINHOME ]]; then
+  step "Bringing things over from Windows ($WINHOME)"
+  if [[ ! -f ~/.ssh/id_ed25519 && -f $WINHOME/.ssh/id_ed25519 ]]; then
+    install -dm700 ~/.ssh
+    install -m600 "$WINHOME/.ssh/id_ed25519" ~/.ssh/id_ed25519
+    install -m644 "$WINHOME/.ssh/id_ed25519.pub" ~/.ssh/id_ed25519.pub
+    echo '    SSH key (already trusted by the desktop)'
+  fi
+  mkdir -p ~/.anvil
+  for f in config.json engine-profiles.json; do
+    [[ -f ~/.anvil/$f || ! -f $WINHOME/.anvil/$f ]] && continue
+    cp "$WINHOME/.anvil/$f" ~/.anvil/$f && echo "    ~/.anvil/$f"
+  done
+  if [[ -d $WINHOME/.lmstudio/models ]]; then
+    # The default model and the small helper, plus anything engine-profiles.json names.
+    want=$(jq -r '.defaultModel // empty' ~/.anvil/config.json 2>/dev/null || true)
+    mapfile -t dirs < <(
+      cd "$WINHOME/.lmstudio/models" &&
+      find . -mindepth 2 -maxdepth 2 -type d | while read -r d; do
+        n=${d,,}
+        if [[ ${ANVIL_ALL_MODELS:-0} == 1 || ( -n $want && ${n//[-_.]/} == *"${want//[-_.]/}"* ) || $n == *lfm2-1.2b* ]] ||
+           grep -qiF "$(basename "$d")" ~/.anvil/engine-profiles.json 2>/dev/null; then
+          echo "${d#./}"
+        fi
+      done)
+    for d in "${dirs[@]}"; do
+      echo "    model: $d ($(du -sh "$WINHOME/.lmstudio/models/$d" | cut -f1))"
+      mkdir -p ~/.lmstudio/models/"$d"
+      rsync -a --info=progress2 "$WINHOME/.lmstudio/models/$d/" ~/.lmstudio/models/"$d/"
+    done
+    [[ ${#dirs[@]} -gt 0 ]] || warn 'No matching models found (ANVIL_ALL_MODELS=1 anvil-setup copies all of them).'
+  fi
+else
+  warn 'Windows Anvil folder not found; skipping the copy.'
+fi
+
+# --- Node + Anvil --------------------------------------------------------------
+step 'Node 22'
+mise use -g node@22 >/dev/null
+eval "$(mise activate bash)"; export PATH="$HOME/.local/share/mise/shims:$PATH"
+node --version
+
+step 'Anvil'
+if [[ -d $ANVIL/.git ]]; then
+  git -C "$ANVIL" pull --ff-only "ssh://$DESKTOP/home/dirt/Work/anvil" master || git -C "$ANVIL" pull --ff-only || warn 'Pull failed; keeping the current copy.'
+elif ! git clone "ssh://$DESKTOP/home/dirt/Work/anvil" "$ANVIL" 2>/dev/null; then
+  warn 'Desktop not reachable over SSH; using GitHub instead.'
+  gh auth status >/dev/null 2>&1 || gh auth login -h github.com -p https -w
+  gh auth setup-git
+  gh repo clone DirT85/anvil "$ANVIL"
+fi
+cd "$ANVIL"
+npm install --no-fund --no-audit
+npx playwright install chromium
+
+step "LM Studio's headless engine (llmster)"
+if [[ ! -x ~/.lmstudio/bin/lms ]]; then
+  curl -fsSL https://lmstudio.ai/install.sh | bash
+fi
+export PATH="$HOME/.lmstudio/bin:$PATH"
+if ! compgen -G ~/.lmstudio/extensions/backends/'llama.cpp-linux-x86_64-nvidia-cuda*' >/dev/null; then
+  for rt in llama.cpp-linux-x86_64-nvidia-cuda12-avx2 llama.cpp-linux-x86_64-nvidia-cuda-avx2; do
+    lms runtime get "$rt" -y 2>/dev/null && break
+  done
+fi
+compgen -G ~/.lmstudio/extensions/backends/'llama.cpp-linux-x86_64-nvidia-cuda*' >/dev/null \
+  && echo '    CUDA engine ready.' \
+  || warn 'CUDA engine not downloaded yet: run  lms runtime ls  then  lms runtime get <cuda one>'
+
+step 'Commands'
+mkdir -p ~/.local/bin
+printf '#!/usr/bin/env bash\nexec node %q/bin/anvil.js "$@"\n' "$ANVIL" > ~/.local/bin/anvil
+printf '#!/usr/bin/env bash\n# Anvil on the desktop (big GPU), over Tailscale.\nexec ssh -t %s "cd ~/Work && tmux -u new -A -s laptop ~/Work/anvil/bin/anvil.js"\n' "$DESKTOP" > ~/.local/bin/anvil-desktop
+chmod +x ~/.local/bin/anvil ~/.local/bin/anvil-desktop
+
+step 'VM network'
+sudo virsh -c qemu:///system net-autostart default >/dev/null 2>&1 || true
+sudo virsh -c qemu:///system net-start default >/dev/null 2>&1 || true
+
+mountpoint -q $WIN && sudo umount $WIN || true
+printf '\n\e[1;32m==> Done.\e[0m  anvil | anvil-desktop | gui | sandbox | virt-manager (in gui)\n'
