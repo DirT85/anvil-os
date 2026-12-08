@@ -51,7 +51,7 @@ windows_shrink() {
   ss=$(blockdev --getss "$disk")
   num=$(cat "/sys/class/block/${part##*/}/partition")
   sfdisk --dump "$disk" > /root/partition-table-before-shrink.sfdisk
-  echo y | ntfsresize --no-progress-bar --size "$new" "$part"
+  echo y | ntfsresize --size "$new" "$part"   # progress shows on screen
   before=$(sfdisk --dump "$disk" | grep -E "^${part} :" | sed -E 's/size= *[0-9]+, //')
   echo ",$(( new / ss ))" | sfdisk --no-reread --no-tell-kernel -N "$num" "$disk"
   after=$(sfdisk --dump "$disk" | grep -E "^${part} :" | sed -E 's/size= *[0-9]+, //')
