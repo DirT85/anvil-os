@@ -252,7 +252,7 @@ ANVIL_NTFS_SHRINK_GB=$(if (Test-Path "$S\anvil-ntfs-shrink-gb.txt") { (Get-Conte
   if (-not $base) { throw 'Could not find the ISO boot entry.' }
   $t = [IO.File]::ReadAllText($base.FullName)
   $t = $t -replace '(?m)^title\s.*$', 'title    Anvil OS installer'
-  $t = $t -replace '(?m)^(options\s.*)$', '$1 script=/run/archiso/bootmnt/anvil-os/autoinstall.sh'
+  $t = $t -replace '(?m)^(options\s.*)$', '$1 copytoram=n script=/run/archiso/bootmnt/anvil-os/autoinstall.sh'
   WriteLF "$S\loader\entries\00-anvil-install.conf" $t
   WriteLF "$S\loader\loader.conf" "default 00-anvil-install.conf`ntimeout 3`n"
   WriteLF "$S\anvil-os\rescue-entry.txt" "$($base.Name)`n"
