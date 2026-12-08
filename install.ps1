@@ -240,6 +240,8 @@ ANVIL_NTFS_SHRINK_GB=$(if (Test-Path "$S\anvil-ntfs-shrink-gb.txt") { (Get-Conte
 
   # --- Boot entries on ANVILBOOT --------------------------------------------------
   # Point archiso at this partition by label, and add an entry that runs our installer.
+  # Files copied off an ISO keep its read-only flag.
+  Get-ChildItem "$S\loader" -Recurse -File | ForEach-Object { $_.IsReadOnly = $false }
   $entries = Get-ChildItem "$S\loader\entries\*.conf" | Where-Object { $_.Name -notlike '00-anvil*' }
   foreach ($e in $entries) {
     $t = [IO.File]::ReadAllText($e.FullName)
