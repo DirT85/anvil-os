@@ -16,6 +16,7 @@ die()  { printf '\n\e[1;31m!! %s\e[0m\n' "$*"; exit 1; }
 trap 'printf "\n\e[1;31m!! Failed at line %s (log: %s). Type reboot to go back to Windows.\e[0m\n" "$LINENO" "$LOG"' ERR
 
 rm -rf "$WORK"; cp -r "$SRC" "$WORK"
+[[ -z $(tail -c1 "$WORK/config.env") ]] || echo >> "$WORK/config.env"   # appended lines must start fresh
 # shellcheck disable=SC1091
 source "$WORK/config.env"
 ANVIL_USER=${ANVIL_USER:-anvil}

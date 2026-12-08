@@ -57,6 +57,7 @@ EOF
 if [[ ${ANVIL_NVIDIA:-0} == 1 ]]; then
   # Turing (RTX 20xx) needs runtime power management switched on to power the dGPU down when idle.
   printf 'options nvidia NVreg_DynamicPowerManagement=0x02 NVreg_PreserveVideoMemoryAllocations=1\n' > /etc/modprobe.d/nvidia-anvil.conf
+  install -m644 /root/anvil-os/files/80-nvidia-pm.rules /etc/udev/rules.d/80-nvidia-pm.rules
   sed -i -E 's/^(HOOKS=.*) kms /\1 /' /etc/mkinitcpio.conf
   systemctl enable nvidia-suspend.service nvidia-resume.service nvidia-hibernate.service
 fi

@@ -220,6 +220,7 @@ ANVIL_HOSTNAME=anvil-laptop
 ANVIL_TIMEZONE=$tz
 ANVIL_MIN_GB=$([math]::Min(40, $LinuxGB))
 ANVIL_NTFS_SHRINK_GB=$(if (Test-Path "$S\anvil-ntfs-shrink-gb.txt") { (Get-Content "$S\anvil-ntfs-shrink-gb.txt" -Raw).Trim() } else { 0 })
+
 "@
 
   # Wi-Fi the laptop is on now, so the installer can get online by itself. Deleted after install.
