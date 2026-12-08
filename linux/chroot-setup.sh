@@ -96,6 +96,10 @@ grub-mkconfig -o /boot/grub/grub.cfg
 systemctl enable iwd systemd-networkd systemd-resolved systemd-timesyncd fstrim.timer power-profiles-daemon bluetooth tailscaled libvirtd.socket
 # ASUS fan profiles/curves and keyboard light (Fn+F5 and Fn+F2/F3 are handled by the kernel).
 systemctl enable asusd.service 2>/dev/null || true
+install -Dm644 /root/anvil-os/files/system/acpid-anvil /etc/acpi/events/anvil
+install -Dm644 /root/anvil-os/files/system/90-anvil-g14.hwdb /etc/udev/hwdb.d/90-anvil-g14.hwdb
+systemd-hwdb update
+systemctl enable acpid.service
 
 # --- Anvil OS commands and desktop config --------------------------------------
 install -m755 "$F"/bin/* /usr/local/bin/

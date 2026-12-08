@@ -1,0 +1,5 @@
+# ROG Zephyrus G14 (GA401) N-KEY keyboard: Fn+F2/F3 arrive as Previous/PlayPause
+# consumer keys; make them the keyboard-light keys they're printed as. This device only.
+evdev:input:b0003v0B05p1866*
+ KEYBOARD_KEY_c00b6=kbdillumdown
+ KEYBOARD_KEY_c00cd=kbdillumup

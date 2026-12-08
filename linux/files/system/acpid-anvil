@@ -1,0 +1,3 @@
+# Laptop keys, in the terminal and the desktop alike (handled by /usr/local/bin/anvil-keys).
+event=.*
+action=/usr/local/bin/anvil-keys %e

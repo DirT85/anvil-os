@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Run by acpid (as root) for every key/ACPI event: brightness, keyboard light, volume.
+# Works with or without the desktop running.
+ev="${*,,}"
+user=$(loginctl list-sessions --no-legend 2>/dev/null | awk '$3!="root"{print $3; exit}')
+as_user() { [[ -n $user ]] && runuser -u "$user" -- env XDG_RUNTIME_DIR="/run/user/$(id -u "$user")" "$@"; }
+case $ev in
+  video/brightnessup*)   brightnessctl -q -e4 -n2 set 5%+ ;;
+  video/brightnessdown*) brightnessctl -q -e4 -n2 set 5%- ;;
+  *kbdillumup*|*kbdlight*up*)     asusctl leds next >/dev/null ;;
+  *kbdillumdown*|*kbdlight*down*) asusctl leds prev >/dev/null ;;
+  button/volumeup*)   as_user wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+  button/volumedown*) as_user wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+  button/mute*)       as_user wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+  button/f20*|*micmute*) as_user wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle ;;
+esac
+logger -p user.debug -t anvil-keys "$*"
+exit 0

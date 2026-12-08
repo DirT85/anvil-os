@@ -92,14 +92,8 @@ hl.bind("SUPER + SHIFT + TAB", hl.dsp.focus({ workspace = "m-1" }))
 hl.bind("PRINT", run("sh -c 'grim -g \"$(slurp)\" - | wl-copy'"))
 hl.bind("SHIFT + PRINT", run("sh -c 'mkdir -p ~/Pictures && grim ~/Pictures/$(date +%F-%H%M%S).png'"))
 
--- Media keys
-hl.bind("XF86AudioRaiseVolume", run("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", run("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { locked = true, repeating = true })
-hl.bind("XF86AudioMute", run("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"), { locked = true })
-hl.bind("XF86AudioMicMute", run("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"), { locked = true })
-hl.bind("XF86MonBrightnessUp", run("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", run("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
-hl.bind("XF86AudioPlay", run("playerctl play-pause"), { locked = true })
+-- Volume, brightness and keyboard light are handled by acpid (anvil-keys), so they also
+-- work outside the desktop. Only the player keys live here.
 hl.bind("XF86AudioNext", run("playerctl next"), { locked = true })
 hl.bind("XF86AudioPrev", run("playerctl previous"), { locked = true })
 

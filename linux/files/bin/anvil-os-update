@@ -15,7 +15,7 @@ curl -fsSL "https://codeload.github.com/$REPO/tar.gz/${sha:-master}" | tar -xz -
 F=$tmp/linux/files
 
 echo '==> Packages'
-want=(rofi libnotify)
+want=(rofi libnotify acpid brightnessctl)
 pacman -S --needed --noconfirm "${want[@]}"
 
 echo '==> Commands'
@@ -23,6 +23,11 @@ install -m755 "$F"/bin/* /usr/local/bin/
 
 echo '==> System fixes'
 [[ -f $F/80-nvidia-pm.rules ]] && lspci -n | grep -qE ' 03(00|02): 10de:' && install -m644 "$F/80-nvidia-pm.rules" /etc/udev/rules.d/
+
+install -Dm644 "$tmp/linux/files/system/acpid-anvil" /etc/acpi/events/anvil
+install -Dm644 "$tmp/linux/files/system/90-anvil-g14.hwdb" /etc/udev/hwdb.d/90-anvil-g14.hwdb
+systemd-hwdb update && udevadm trigger -s input
+systemctl enable --now acpid.service && systemctl restart acpid.service
 
 echo '==> Desktop config'
 for d in "$F"/config/*/; do
