@@ -98,7 +98,7 @@ if [[ ${ANVIL_YES:-0} != 1 ]]; then
 fi
 
 if [[ -n ${WIN:-} ]]; then
-  say "Shrinking Windows by ${NTFS_GB} GB (takes a few minutes; don't power off)"
+  say "Shrinking Windows by ${NTFS_GB} GB (10-30 minutes; keep it plugged in)"
   windows_shrink "$WIN" "$DISK" "$NTFS_GB" || die 'Shrinking Windows failed (see above).'
 fi
 if [[ -z $ROOT ]]; then
