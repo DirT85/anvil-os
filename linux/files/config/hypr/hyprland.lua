@@ -64,6 +64,7 @@ hl.bind("SUPER + SHIFT + V", run("virt-manager"))
 hl.bind("SUPER + A", run("foot -e anvil"))
 hl.bind("SUPER + SHIFT + A", run("foot -e anvil-desktop"))
 hl.bind("SUPER + SHIFT + T", run("foot -e btop"))
+hl.bind("XF86Launch1", run("rog-control-center"))  -- ROG key: fans, curves, keyboard light
 
 -- Windows
 hl.bind("SUPER + W", hl.dsp.window.close())

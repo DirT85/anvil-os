@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Fan profiles and curves (ASUS ROG). Fn+F5 also cycles profiles, in the terminal or the desktop.
+#   fan                     show the current profile
+#   fan quiet|balanced|performance
+#   fan next | list
+#   fan light off|low|med|high|next   keyboard backlight (Fn+F2/F3 work too)
+#   fan curve <profile> <cpu|gpu> "30c:0%,40c:5%,50c:15%,60c:30%,70c:50%,80c:70%,90c:90%,100c:100%"
+#   fan curve <profile> off  back to the built-in curve
+#   fan edit                drag the curves with the mouse (in gui), or press the ROG key
+set -e
+case ${1:-} in
+  "")    asusctl profile get ;;
+  next)  asusctl profile next && asusctl profile get ;;
+  quiet|balanced|performance) asusctl profile set "${1^}" && asusctl profile get ;;
+  list)  asusctl profile list ;;
+  curve)
+    prof=${2:?profile}; prof=${prof,,}
+    if [[ ${3:-} == off ]]; then asusctl fan-curve --mod-profile "$prof" --enable-fan-curves false; exit; fi
+    asusctl fan-curve --mod-profile "$prof" --fan "${3:?cpu or gpu}" --data "${4:?points}"
+    asusctl fan-curve --mod-profile "$prof" --enable-fan-curves true
+    ;;
+  light) [[ ${2:-next} == next ]] && asusctl leds next || asusctl leds set "$2" ;;
+  edit)  [[ -n ${WAYLAND_DISPLAY:-} ]] && exec rog-control-center || echo 'Run gui first (or press the ROG key there).' ;;
+  *)     sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac

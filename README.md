@@ -33,6 +33,7 @@ Settings: `$env:ANVIL_LINUX_GB = 100` before running sets the size; `$env:ANVIL_
 | Sandboxes | `sandbox [image] [cmd]` (throwaway podman container with the current folder mounted), distrobox |
 | VMs | QEMU/KVM + libvirt (socket-activated, no RAM until used), virt-manager (SUPER+SHIFT+V) |
 | Memory | zram swap (zstd, half of RAM), journal capped at 200 MB, no NetworkManager (iwd + networkd) |
+| ASUS (G14) | `fan` for profiles and custom curves, Fn+F5 cycles profiles, Fn+F2/F3 keyboard light, ROG key opens rog-control-center (in `gui`) |
 | NVIDIA | `nvidia-open`, powered down when idle (RTD3); `prime-run <app>` to use it |
 
 ## Keys (in `gui`)

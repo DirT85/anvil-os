@@ -104,13 +104,13 @@ UCODE=intel-ucode; grep -q AuthenticAMD /proc/cpuinfo && UCODE=amd-ucode
 PKGS=(
   base base-devel linux linux-headers linux-firmware "$UCODE" sof-firmware
   grub efibootmgr sudo man-db bash-completion terminus-font
-  iwd impala openssh bluez bluez-utils bluetui tlp
+  iwd impala openssh bluez bluez-utils bluetui power-profiles-daemon asusctl
   zram-generator git github-cli tmux neovim ripgrep fd fzf jq btop unzip wget rsync lsof pciutils
   ntfs-3g dosfstools mise tailscale
   # audio
   pipewire pipewire-pulse pipewire-alsa wireplumber wiremix
   # desktop (only runs after `gui`)
-  hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent qt5-wayland qt6-wayland
+  rog-control-center hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent qt5-wayland qt6-wayland
   waybar fuzzel mako foot grim slurp wl-clipboard brightnessctl playerctl
   ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
   chromium mpv yt-dlp imv

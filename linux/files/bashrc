@@ -12,5 +12,6 @@ if [[ $(tty) == /dev/tty1 && -z ${ANVIL_HINT_SHOWN:-} ]]; then
   fi
   printf '\n  \e[1manvil\e[0m  agent here    \e[1manvil-desktop\e[0m  agent on the desktop\n'
   printf '  \e[1mgui\e[0m    desktop       \e[1msandbox\e[0m        throwaway container\n'
+  printf '  \e[1mfan\e[0m    fan profiles + curves (Fn+F5 cycles)\n'
   printf '  \e[1mimpala\e[0m Wi-Fi  \e[1mbluetui\e[0m Bluetooth  \e[1mwiremix\e[0m audio  \e[1mbtop\e[0m RAM/CPU\n\n'
 fi

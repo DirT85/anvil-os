@@ -92,8 +92,9 @@ grub-install --target=x86_64-efi --efi-directory=/efi --bootloader-id=AnvilOS
 grub-mkconfig -o /boot/grub/grub.cfg
 
 # --- Services (only small or socket-activated ones) ---------------------------------
-systemctl enable iwd systemd-networkd systemd-resolved systemd-timesyncd fstrim.timer tlp bluetooth tailscaled libvirtd.socket
-systemctl mask systemd-rfkill.service systemd-rfkill.socket   # TLP manages radios
+systemctl enable iwd systemd-networkd systemd-resolved systemd-timesyncd fstrim.timer power-profiles-daemon bluetooth tailscaled libvirtd.socket
+# ASUS fan profiles/curves and keyboard light (Fn+F5 and Fn+F2/F3 are handled by the kernel).
+systemctl enable asusd.service 2>/dev/null || true
 
 # --- Anvil OS commands and desktop config --------------------------------------
 install -m755 "$F"/bin/* /usr/local/bin/
