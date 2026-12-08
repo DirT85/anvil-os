@@ -74,7 +74,7 @@ function Invoke-AnvilOS {
     # The page file is often parked at the very end of C:, where Windows can't move it.
     # Fix: turn it off for one restart, shrink, then turn it back on.
     $pfMarker = "$env:ProgramData\anvil-os\pagefile-off"
-    $needPagefileRestart = ($newC -lt $sup.SizeMin) -and (Get-CimInstance Win32_PageFileUsage) -and -not (Test-Path $pfMarker)
+    $needPagefileRestart = ($newC -lt $sup.SizeMin) -and [bool](Get-CimInstance Win32_PageFileUsage)
     if (($newC -lt $sup.SizeMin) -and -not $needPagefileRestart) {
       $max = [math]::Floor(($cPart.Size - $sup.SizeMin) / 1GB)
       throw "Windows can only shrink C: by $max GB right now (need $($LinuxGB + $StageGB)). Free up space, or set `$env:ANVIL_LINUX_GB lower and re-run."
