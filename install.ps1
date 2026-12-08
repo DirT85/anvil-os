@@ -75,9 +75,15 @@ function Invoke-AnvilOS {
     # Fix: turn it off for one restart, shrink, then turn it back on.
     $pfMarker = "$env:ProgramData\anvil-os\pagefile-off"
     $needPagefileRestart = ($newC -lt $sup.SizeMin) -and [bool](Get-CimInstance Win32_PageFileUsage)
+    # Still blocked (typically by a piece of $MFT, which Windows never moves): Windows makes
+    # only the small installer partition, and the Linux installer frees the rest with
+    # ntfsresize, which can relocate it.
+    $ntfsShrinkGB = 0
     if (($newC -lt $sup.SizeMin) -and -not $needPagefileRestart) {
       $max = [math]::Floor(($cPart.Size - $sup.SizeMin) / 1GB)
-      throw "Windows can only shrink C: by $max GB right now (need $($LinuxGB + $StageGB)). Free up space, or set `$env:ANVIL_LINUX_GB lower and re-run."
+      if ($max -lt $StageGB) { throw "Windows can only shrink C: by $max GB right now (need $StageGB for the installer)." }
+      $ntfsShrinkGB = $LinuxGB
+      $newC = $cPart.Size - [int64]$StageGB * 1GB
     }
 
     Step 'Plan'
@@ -85,6 +91,11 @@ function Invoke-AnvilOS {
     Info "New: $StageGB GB '$Label' (installer, later a rescue system) + $LinuxGB GB free for Linux"
     Info 'Also: Fast Startup off (it locks the disk), clock set to UTC so Windows/Linux agree.'
     if ($needPagefileRestart) { Info 'First: the page file is in the way. It goes off for one restart, then straight back on.' }
+    if ($ntfsShrinkGB) {
+      Warn "Windows can only move enough for the $StageGB GB installer partition (a piece of its file table is stuck"
+      Warn "near the end of C:). The Linux installer will shrink C: by the other $ntfsShrinkGB GB with ntfsresize"
+      Warn '(dry run first; it asks before changing anything). Back up anything irreplaceable first.'
+    }
     if (-not (Confirm 'Continue?')) { Write-Host 'Stopped. Nothing changed.'; return }
 
     if ($blOn) {
@@ -137,6 +148,7 @@ function Invoke-AnvilOS {
     $p = New-Partition -DiskNumber $disk.Number -Size ([int64]$StageGB * 1GB) -AssignDriveLetter
     $stageVol = Format-Volume -Partition $p -FileSystem FAT32 -NewFileSystemLabel $Label -Confirm:$false
     Info "Created $Label as $($p.DriveLetter):"
+    WriteLF "$($p.DriveLetter):\anvil-ntfs-shrink-gb.txt" "$ntfsShrinkGB`n"
   }
 
   # Make sure the staging partition has a drive letter.
@@ -207,6 +219,7 @@ ANVIL_USER=$user
 ANVIL_HOSTNAME=anvil-laptop
 ANVIL_TIMEZONE=$tz
 ANVIL_MIN_GB=$([math]::Min(40, $LinuxGB))
+ANVIL_NTFS_SHRINK_GB=$(if (Test-Path "$S\anvil-ntfs-shrink-gb.txt") { (Get-Content "$S\anvil-ntfs-shrink-gb.txt" -Raw).Trim() } else { 0 })
 "@
 
   # Wi-Fi the laptop is on now, so the installer can get online by itself. Deleted after install.

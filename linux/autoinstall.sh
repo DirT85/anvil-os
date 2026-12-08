@@ -67,6 +67,7 @@ ESP=$(lsblk -lnpo NAME,PARTTYPE "$DISK" | awk 'tolower($2)=="c12a7328-f81f-11d2-
 [[ -n $ESP ]] || die "No EFI system partition on $DISK."
 SS=$(blockdev --getss "$DISK")
 ROOT=$(lsblk -lnpo NAME,PARTLABEL "$DISK" | awk '$2=="anvilroot"{print $1; exit}')
+WIN=""
 
 lsblk -o NAME,SIZE,FSTYPE,LABEL,PARTLABEL "$DISK"
 echo
@@ -75,8 +76,20 @@ if [[ -n $ROOT ]]; then
 else
   FREE_SECTORS=$(sfdisk -F "$DISK" | awk '$1 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ { if ($3 > m) m = $3 } END { print m + 0 }')
   FREE_GB=$(( FREE_SECTORS * SS / 1024 / 1024 / 1024 ))
-  (( FREE_GB >= ANVIL_MIN_GB )) || die "Largest free space on $DISK is ${FREE_GB} GB (need ${ANVIL_MIN_GB})."
-  info "Will create a ${FREE_GB} GB Linux partition in the free space on $DISK."
+  NTFS_GB=${ANVIL_NTFS_SHRINK_GB:-0}
+  if (( FREE_GB < ANVIL_MIN_GB && NTFS_GB > 0 )); then
+    # Windows couldn't free the space itself; shrink C: from here.
+    # shellcheck disable=SC1091
+    source "$WORK/shrink-windows.sh"
+    WIN=$(find_windows_part "$DISK" "$STAGE") || die 'Could not find (or safely mount) the Windows partition before ANVILBOOT. Boot Windows, shut it down normally, and try again.'
+    say "Dry run: shrinking Windows ($WIN) by ${NTFS_GB} GB"
+    windows_shrink_check "$WIN" "$NTFS_GB" || die 'ntfsresize says it cannot shrink Windows that far. Nothing was changed.'
+    info "Will shrink Windows ($WIN) by ${NTFS_GB} GB (dry run passed), then create a Linux partition there."
+    warn 'Windows runs a quick disk check the first time it starts afterwards; let it finish.'
+  else
+    (( FREE_GB >= ANVIL_MIN_GB )) || die "Largest free space on $DISK is ${FREE_GB} GB (need ${ANVIL_MIN_GB})."
+    info "Will create a ${FREE_GB} GB Linux partition in the free space on $DISK."
+  fi
 fi
 info "EFI partition (shared with Windows; only a GRUB folder is added): $ESP"
 if [[ ${ANVIL_YES:-0} != 1 ]]; then
@@ -84,7 +97,12 @@ if [[ ${ANVIL_YES:-0} != 1 ]]; then
   [[ $ans == yes ]] || die 'Stopped. Nothing was changed.'
 fi
 
+if [[ -n ${WIN:-} ]]; then
+  say "Shrinking Windows by ${NTFS_GB} GB (takes a few minutes; don't power off)"
+  windows_shrink "$WIN" "$DISK" "$NTFS_GB" || die 'Shrinking Windows failed (see above).'
+fi
 if [[ -z $ROOT ]]; then
+  command -v sgdisk >/dev/null || pacman -Sy --noconfirm --needed gptfdisk >/dev/null
   # 0:0:0 = start and end of the largest free block.
   sgdisk -n 0:0:0 -t 0:8304 -c 0:anvilroot "$DISK"
   partprobe "$DISK" || true; udevadm settle
