@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# SUPER+Space: Omarchy-style menu (rofi). Apps, system toggles, power.
+menu() { rofi -dmenu -i -p "$1" -theme-str 'window {width: 32em;}'; }
+term() { foot -e "$@" & }
+
+choice=$(printf '%s\n' \
+  '  Apps' '  Anvil' '  Browser' '  Terminal' \
+  '  Wi-Fi' '  Bluetooth' '  Audio' \
+  '  Fan profile' '  Keyboard light' '  Fan curves (ROG)' \
+  '  VMs' '  System monitor' \
+  '  Logout' '  Reboot' '  Shut down' | menu Anvil)
+
+case $choice in
+  *Apps)            rofi -show drun -show-icons ;;
+  *Anvil)           term anvil ;;
+  *Browser)         chromium & ;;
+  *Terminal)        foot & ;;
+  *Wi-Fi)           term impala ;;
+  *Bluetooth)       term bluetui ;;
+  *Audio)           term wiremix ;;
+  *Fan\ profile)
+    p=$(printf 'Quiet\nBalanced\nPerformance\n' | menu "Fan ($(asusctl profile get 2>/dev/null | awk '/Active/{print $3}'))")
+    [[ -n $p ]] && asusctl profile set "$p" && notify-send "Fan profile" "$p" ;;
+  *Keyboard\ light)
+    l=$(printf 'off\nlow\nmed\nhigh\n' | menu 'Keyboard light')
+    [[ -n $l ]] && asusctl leds set "$l" ;;
+  *Fan\ curves*)    rog-control-center & ;;
+  *VMs)             virt-manager & ;;
+  *System\ monitor) term btop ;;
+  *Logout)          hyprctl dispatch 'hl.dsp.exit()' ;;
+  *Reboot)          systemctl reboot ;;
+  *Shut\ down)      systemctl poweroff ;;
+esac

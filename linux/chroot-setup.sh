@@ -99,7 +99,7 @@ systemctl enable asusd.service 2>/dev/null || true
 
 # --- Anvil OS commands and desktop config --------------------------------------
 install -m755 "$F"/bin/* /usr/local/bin/
-for d in hypr waybar foot mako fuzzel; do
+for d in hypr waybar foot mako rofi; do
   [[ -d $F/config/$d ]] && install -d "/home/$U/.config/$d" && cp -r "$F/config/$d/." "/home/$U/.config/$d/"
 done
 cat "$F/bashrc" >> "/home/$U/.bashrc"

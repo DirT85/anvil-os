@@ -57,7 +57,8 @@ local function run(cmd) return hl.dsp.exec_cmd(cmd) end
 
 -- Apps
 hl.bind("SUPER + RETURN", run("foot"))
-hl.bind("SUPER + SPACE", run("fuzzel"))
+hl.bind("SUPER + SPACE", run("anvil-menu"))            -- Omarchy-style menu
+hl.bind("SUPER + ALT + SPACE", run("rofi -show drun -show-icons"))  -- straight to apps
 hl.bind("SUPER + SHIFT + B", run("chromium"))
 hl.bind("SUPER + SHIFT + RETURN", run("chromium"))
 hl.bind("SUPER + SHIFT + V", run("virt-manager"))

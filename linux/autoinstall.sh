@@ -130,7 +130,7 @@ PKGS=(
   pipewire pipewire-pulse pipewire-alsa wireplumber wiremix
   # desktop (only runs after `gui`)
   rog-control-center hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprpolkitagent qt5-wayland qt6-wayland
-  waybar fuzzel mako foot grim slurp wl-clipboard brightnessctl playerctl
+  waybar rofi libnotify mako foot grim slurp wl-clipboard brightnessctl playerctl
   ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
   chromium mpv yt-dlp imv
   # sandboxes and VMs

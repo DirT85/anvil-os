@@ -81,7 +81,9 @@ node --version
 
 step 'Anvil'
 if [[ -d $ANVIL/.git ]]; then
-  git -C "$ANVIL" pull --ff-only "ssh://$DESKTOP/home/dirt/Work/anvil" master || git -C "$ANVIL" pull --ff-only || warn 'Pull failed; keeping the current copy.'
+  # Follow whatever branch this copy is on (the desktop's working branch, at first clone).
+  br=$(git -C "$ANVIL" branch --show-current)
+  git -C "$ANVIL" pull --ff-only "ssh://$DESKTOP/home/dirt/Work/anvil" "$br" || git -C "$ANVIL" pull --ff-only || warn 'Pull failed; keeping the current copy.'
 elif ! git clone "ssh://$DESKTOP/home/dirt/Work/anvil" "$ANVIL" 2>/dev/null; then
   warn 'Desktop not reachable over SSH; using GitHub instead.'
   gh auth status >/dev/null 2>&1 || gh auth login -h github.com -p https -w

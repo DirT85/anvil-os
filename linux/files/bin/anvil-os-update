@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Update Anvil OS's own pieces from GitHub: commands, desktop config, system fixes, packages.
+#   sudo anvil-os-update
+# Your ~/.config files are backed up to <file>.bak before being replaced.
+set -euo pipefail
+[[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
+REPO=${ANVIL_OS_REPO:-DirT85/anvil-os}
+U=${SUDO_USER:-anvil}
+H=$(getent passwd "$U" | cut -d: -f6)
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+
+echo '==> Getting the latest Anvil OS'
+sha=$(curl -fsSL "https://api.github.com/repos/$REPO/commits/master" | sed -n 's/^  "sha": "\([0-9a-f]*\)".*/\1/p' | head -1)
+curl -fsSL "https://codeload.github.com/$REPO/tar.gz/${sha:-master}" | tar -xz -C "$tmp" --strip-components=1
+F=$tmp/linux/files
+
+echo '==> Packages'
+want=(rofi libnotify)
+pacman -S --needed --noconfirm "${want[@]}"
+
+echo '==> Commands'
+install -m755 "$F"/bin/* /usr/local/bin/
+
+echo '==> System fixes'
+[[ -f $F/80-nvidia-pm.rules ]] && lspci -n | grep -qE ' 03(00|02): 10de:' && install -m644 "$F/80-nvidia-pm.rules" /etc/udev/rules.d/
+
+echo '==> Desktop config'
+for d in "$F"/config/*/; do
+  name=$(basename "$d")
+  for f in "$d"*; do
+    dest="$H/.config/$name/$(basename "$f")"
+    install -d -o "$U" -g "$U" "$H/.config/$name"
+    if [[ -f $dest ]] && ! cmp -s "$f" "$dest"; then cp "$dest" "$dest.bak"; fi
+    install -m644 -o "$U" -g "$U" "$f" "$dest"
+  done
+done
+
+echo "==> Done (${sha:0:7}). In the desktop, changes apply next time you run gui."
